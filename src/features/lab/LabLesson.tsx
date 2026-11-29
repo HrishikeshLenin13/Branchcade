@@ -324,12 +324,13 @@ function Workstation({ free, mission }: { free: boolean; mission: Mission }) {
   const milestone = `${result ? stage : 'predict'}|${attemptId}|${transferIndex}`
   const savedMilestone = useRef(milestone)
   useEffect(() => {
-    draftDirty.current = true
     const revision = ++draftRevision.current
     // Stays urgent until a save for this milestone has actually started.
     const urgent = savedMilestone.current !== milestone
+    if (urgent) draftDirty.current = true
     const timer = window.setTimeout(
       () => {
+        draftDirty.current = true
         savedMilestone.current = milestone
         void saveDraft()
           .then(() => {

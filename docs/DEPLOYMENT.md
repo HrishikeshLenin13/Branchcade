@@ -15,9 +15,9 @@ Visit the actual local URL printed by Vite. The app uses a root-relative Vite ba
 
 ## Owner-authorized publication
 
-For Vercel, the owner signs in to the intended hosting account, links this repository to the intended project, sets the build command to `npm run build` and output directory to `dist`, and publishes. The committed `vercel.json` rewrites app routes to `index.html` while allowing assets and the favicon through; it sets no-sniff, no-referrer and restricted camera/microphone/geolocation headers.
+For Vercel, the owner signs in to the intended hosting account, links this repository to the intended project, sets the build command to `npm run build` and output directory to `dist`, and publishes. The committed `vercel.json` rewrites app routes to `index.html` while allowing assets and the favicon through; it sets no-sniff, no-referrer, restricted camera/microphone/geolocation, `X-Frame-Options: DENY`, and `Cross-Origin-Opener-Policy: same-origin`.
 
-Alternatively, publish `dist/` with an authorized Netlify or Cloudflare Pages project. `public/_redirects` is copied into the build with `/* /index.html 200`. Configure an equivalent SPA fallback on another static host. No backend, API keys or learner database is required.
+Alternatively, publish `dist/` with an authorized Netlify or Cloudflare Pages project. `public/_redirects` is copied into the build with `/* /index.html 200`, and `public/_headers` supplies the same baseline security headers as `vercel.json` for Netlify. Configure an equivalent SPA fallback on another static host. No backend, API keys or learner database is required.
 
 After publication, record the real URL and check Home; direct `/missions/m01`, `/lab` and `/settings` loads and refreshes; bundled fonts and Blockly media; the prediction → actual trace → investigation → experiment → transfer journey; export/reload/delete; and browser console/network errors. Do not equate localhost with a deployed site. Hosting access logs may include IP addresses/page paths even though the app does not transmit learner content.
 

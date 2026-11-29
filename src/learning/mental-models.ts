@@ -1,4 +1,5 @@
 import type { Expression, Program, Statement, Value, World, ExecutionEvent } from '../domain/types'
+import { canonicalJson } from '../domain/invariants'
 import { Interpreter, type RunResult } from '../interpreter/interpreter'
 import { readSensors } from '../engine/sensors'
 import { containsZone, transformOffset } from '../engine/geometry'
@@ -100,14 +101,13 @@ class ModelInterpreter extends Interpreter {
 export function colorAhead(world: World, robot: ReturnType<typeof initialRobot>) {
   const config = world.sensorConfig ?? DEFAULT_SENSOR
   const heading = robot.headingDeg
+  const zones = [...world.floorZones].sort((a, b) => b.priority - a.priority)
   for (let d = 0; d <= config.maxRangeCm; d++) {
     const point = transformOffset(robot.position, heading, {
       xCm: config.colorOffset.xCm + d,
       yCm: config.colorOffset.yCm,
     })
-    const zone = [...world.floorZones]
-      .sort((a, b) => b.priority - a.priority)
-      .find((z) => z.color !== 'white' && containsZone(point, z))
+    const zone = zones.find((z) => z.color !== 'white' && containsZone(point, z))
     if (zone) return zone.color
   }
   return 'white' as const
@@ -124,7 +124,7 @@ export interface ModelRun {
 // A result can hold a full 4 MB trace. An entry-count-only cap allowed thousands
 // of those traces to survive navigation. Bound both trace payload and entry overhead.
 export const MODEL_CACHE_LIMITS = { bytes: 8 * 1024 * 1024, entries: 512 } as const
-const cache = new Map<string, { run: ModelRun; bytes: number; identity: string }>()
+const cache = new Map<string, { run: ModelRun; bytes: number }>()
 let cacheBytes = 0
 export function modelCacheStats() {
   return {
@@ -138,19 +138,15 @@ export function clearModelCache() {
   cache.clear()
   cacheBytes = 0
 }
-/** Caller IDs are labels, not proof of scenario identity (imports may reuse IDs).
- * Compare the complete bounded input serialization before reusing a pure model result. */
+/** Caller IDs are labels only; the bounded canonical input identity is part of the cache key. */
 export function runModel(key: string, world: World, program: Program, model: ModelCode): ModelRun {
-  const cacheKey = `${key}|${model}`
-  const identity = JSON.stringify([world, program])
+  const inputId = canonicalJson([world, program])
+  const cacheKey = `${key}|${model}|${inputId}`
   const hit = cache.get(cacheKey)
   if (hit) {
     cache.delete(cacheKey)
-    if (hit.identity === identity) {
-      cache.set(cacheKey, hit)
-      return hit.run
-    }
-    cacheBytes -= hit.bytes
+    cache.set(cacheKey, hit)
+    return hit.run
   }
   const machine = new ModelInterpreter(world, program, model)
   const perceivedStart = machine.perceive()
@@ -163,7 +159,7 @@ export function runModel(key: string, world: World, program: Program, model: Mod
     perceivedStart,
     perceivedEnd: machine.perceive(),
   }
-  const bytes = machine.traceByteLength + 1024 + (cacheKey.length + identity.length) * 2
+  const bytes = machine.traceByteLength + 1024 + cacheKey.length * 2
   while (
     cache.size &&
     (cache.size >= MODEL_CACHE_LIMITS.entries || cacheBytes + bytes > MODEL_CACHE_LIMITS.bytes)
@@ -173,7 +169,7 @@ export function runModel(key: string, world: World, program: Program, model: Mod
     cache.delete(oldestKey)
   }
   if (bytes <= MODEL_CACHE_LIMITS.bytes) {
-    cache.set(cacheKey, { run, bytes, identity })
+    cache.set(cacheKey, { run, bytes })
     cacheBytes += bytes
   }
   return run

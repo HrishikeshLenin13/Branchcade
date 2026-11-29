@@ -20,10 +20,8 @@ it('ASTRA-005 a replacement import with a reused attempt ID cannot reuse another
 it('200 valid saved attempts survive a complete load without import-only limits', async () => {
   await clearData()
   const data = await attemptCollection(200)
-  const start = performance.now()
   await saveData(data)
   expect((await loadData()).attempts).toHaveLength(200)
-  console.log('200-record save+load ms', performance.now() - start)
   await clearData()
 })
 

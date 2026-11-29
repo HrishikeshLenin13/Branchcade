@@ -29,6 +29,22 @@ const links = [
   ['/progress', 'Progress'],
   ['/instructor', 'Instructor'],
 ] as const
+const ROUTE_TITLES: Record<string, string> = {
+  missions: 'Missions',
+  lab: 'Lab',
+  team: 'Team mode',
+  progress: 'Progress',
+  instructor: 'Instructor',
+  settings: 'Settings',
+  about: 'About',
+  onboarding: 'Onboarding',
+}
+function shellTitle(pathname: string): string {
+  if (pathname === '/') return 'Make the logic click'
+  const parts = pathname.split('/').filter(Boolean)
+  if (parts[0] === 'missions' && parts[1]) return parts[1].toUpperCase()
+  return ROUTE_TITLES[parts[0] ?? ''] ?? parts[0] ?? 'Branchcade'
+}
 function Shell() {
   const ready = useSession((s) => s.ready),
     data = useSession((s) => s.data),
@@ -73,7 +89,7 @@ function Shell() {
     return () => mq.removeEventListener('change', apply)
   }, [settings])
   useEffect(() => {
-    document.title = `Branchcade · ${location.pathname === '/' ? 'Make the logic click' : location.pathname.split('/')[1]}`
+    document.title = `Branchcade · ${shellTitle(location.pathname)}`
   }, [location.pathname])
   useEffect(() => {
     if (!location.hash) {

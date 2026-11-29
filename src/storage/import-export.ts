@@ -8,13 +8,13 @@ import { execute, executeRecorded } from '../interpreter/interpreter'
 import { judgeRecorded } from '../missions/judge'
 import { missionComplete } from '../missions/completion'
 import { validateTeamLearning } from '../collaboration/learning'
+import { MISSION_CATALOG } from '../missions/catalog'
 
 /** One completion rule everywhere (Part H): see missions/completion.ts. */
 const completes = (a: Attempt) => {
   const mission = MISSION_CATALOG.find((m) => m.id === a.missionId)
   return mission ? missionComplete(a, mission) : false
 }
-import { MISSION_CATALOG } from '../missions/catalog'
 import { probesForMission } from '../learning/probes'
 import { buildProbe } from '../learning/probe-templates'
 import { attemptObservations } from '../learning/investigation'
@@ -27,6 +27,7 @@ export function parseImport(raw: string): AppExport {
   try {
     return migrateData(JSON.parse(raw) as unknown)
   } catch (e) {
+    if (e instanceof SyntaxError) throw new Error('Import is not valid JSON.')
     if (e && typeof e === 'object' && 'issues' in e && Array.isArray(e.issues)) {
       const issue = e.issues[0] as { path: (string | number)[]; message: string }
       throw new Error(`Invalid record at ${issue.path.join('.') || 'root'}: ${issue.message}`)

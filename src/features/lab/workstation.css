@@ -742,6 +742,15 @@
 .workstation-page .workstation-toolbar {
   gap: 6px;
 }
+@media (min-width: 761px) and (max-width: 1500px) {
+  .workstation-page .workstation-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-gutter: stable;
+    padding-bottom: 2px;
+  }
+}
 
 /* Button tour: a non-blocking spotlight plus an explanation card. */
 .tour-spotlight,
